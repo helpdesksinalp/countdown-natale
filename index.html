@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#7f1d1d" />
+  <title>Countdown a Natale - Gnomo XMAS</title>
+  <!-- Caricamento Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter e Mountains of Christmas per un tocco festivo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <style>
+    /* Stili base e animazioni personalizzate */
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 20%, #991b1b 0%, #450a0a 65%, #1c0505 100%);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-festive {
+      font-family: 'Mountains of Christmas', cursive;
+    }
+
+    /* Animazione oscillazione del campanellino */
+    @keyframes ringBell {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(22deg); }
+      30% { transform: rotate(-20deg); }
+      45% { transform: rotate(16deg); }
+      60% { transform: rotate(-12deg); }
+      75% { transform: rotate(8deg); }
+      90% { transform: rotate(-4deg); }
+    }
+
+    .bell-ringing {
+      transform-origin: 256px 96px;
+      animation: ringBell 0.9s ease-in-out;
+    }
+
+    /* Effetto leggero respiro/galleggiamento morbido sull'albero */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .gnome-float {
+      animation: gentleFloat 4.5s ease-in-out infinite;
+    }
+
+    /* Glassmorphism per la scheda countdown */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+
+    .time-box {
+      background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.06) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-white flex flex-col justify-between relative select-none">
+
+  <!-- Canvas per la neve che cade sullo sfondo -->
+  <canvas id="snowCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Cornice decorativa superiore -->
+  <header class="relative z-10 w-full pt-4 px-4 flex items-center justify-between max-w-md mx-auto">
+    <div class="flex items-center space-x-2">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+      <span id="currentDateLabel" class="text-xs font-semibold tracking-wider uppercase text-red-200/90">
+        Caricamento data...
+      </span>
+    </div>
+
+    <!-- Pulsante per caricare la foto reale dalla galleria del telefono -->
+    <label for="photoUpload" class="cursor-pointer bg-white/15 hover:bg-white/25 active:scale-95 transition-all px-3 py-1.5 rounded-full text-xs font-semibold flex items-center space-x-1.5 border border-white/20 shadow-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      <span id="uploadBtnText">Usa la tua foto</span>
+    </label>
+    <input type="file" id="photoUpload" accept="image/*" class="hidden" />
+  </header>
+
+  <!-- Contenuto Principale -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2 max-w-md w-full mx-auto">
+
+    <!-- Contenitore Albero Gnomo (SVG fedele oppure Foto caricata dall'utente) -->
+    <div id="treeContainer" class="relative w-full max-w-[270px] sm:max-w-[300px] flex flex-col items-center justify-center my-1 gnome-float">
+
+      <!-- Illustrazione SVG dettagliata dell'alberello gnomo in legno rosso -->
+      <svg id="gnomeSvg" viewBox="0 0 400 540" class="w-full h-auto drop-shadow-[0_18px_22px_rgba(0,0,0,0.55)] cursor-pointer" role="img" aria-label="Albero di Natale Gnomo in legno rosso">
+        <defs>
+          <!-- Gradiente legno rosso -->
+          <linearGradient id="redWood" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#dc2626" />
+            <stop offset="55%" stop-color="#b91c1c" />
+            <stop offset="100%" stop-color="#991b1b" />
+          </linearGradient>
+
+          <!-- Gradiente striscia centrale legno bianco anticato -->
+          <linearGradient id="whiteWood" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f3f4f6" />
+            <stop offset="50%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#e5e7eb" />
+          </linearGradient>
+
+          <!-- Gradiente campanellino dorato -->
+          <linearGradient id="goldBell" x1="20%" y1="10%" x2="80%" y2="90%">
+            <stop offset="0%" stop-color="#fef08a" />
+            <stop offset="35%" stop-color="#eab308" />
+            <stop offset="75%" stop-color="#a16207" />
+            <stop offset="100%" stop-color="#713f12" />
+          </linearGradient>
+
+          <!-- Gradiente base legno scuro -->
+          <linearGradient id="darkWoodBase" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#78350f" />
+            <stop offset="50%" stop-color="#451a03" />
+            <stop offset="100%" stop-color="#290f02" />
+          </linearGradient>
+
+          <!-- Ombra morbida interna/esterna -->
+          <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.35" />
+          </filter>
+
+          <!-- Definizione Stella a 5 punte -->
+          <polygon id="starShape" points="0,-13 3.8,-4.5 12.8,-3.8 6,2.2 8,11 0,6.3 -8,11 -6,2.2 -12.8,-3.8 -3.8,-4.5" />
+        </defs>
+
+        <!-- BASE IN LEGNO -->
+        <g id="woodenBase" filter="url(#softShadow)">
+          <!-- Strato superiore sottile rosso -->
+          <rect x="85" y="476" width="230" height="6" rx="2" fill="#dc2626" />
+          <!-- Strati di legno scuro -->
+          <rect x="82" y="482" width="236" height="9" rx="2" fill="#5c2d16" />
+          <rect x="82" y="491" width="236" height="9" rx="2" fill="#3e1d0d" />
+          <rect x="82" y="500" width="236" height="9" rx="2" fill="#5c2d16" />
+          <!-- Tronchetto centrale rosso -->
+          <path d="M 176 476 L 181 446 L 219 446 L 224 476 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.5" />
+        </g>
+
+        <!-- SAGOMA ALBERO A 3 PALCHI IN LEGNO ROSSO -->
+        <g id="treeBody" filter="url(#softShadow)">
+          <!-- Palco inferiore (più largo) -->
+          <path d="M 200 300 L 118 355 C 96 392, 68 426, 46 446 C 110 460, 290 460, 354 446 C 332 426, 304 392, 282 355 Z"
+                fill="url(#redWood)" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round" />
+
+          <!-- Palco medio -->
+          <path d="M 200 225 L 132 280 C 115 312, 95 338, 78 356 C 135 370, 265 370, 322 356 C 305 338, 285 312, 268 280 Z"
+                fill="url(#redWood)" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round" />
+
+          <!-- Palco superiore -->
+          <path d="M 200 155 L 145 205 C 132 232, 118 255, 105 272 C 150 284, 250 284, 295 272 C 282 255, 268 232, 255 205 Z"
+                fill="url(#redWood)" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round" />
+
+          <!-- Manine in legno naturale che spuntano ai lati della barba -->
+          <ellipse cx="136" cy="202" rx="13" ry="9" transform="rotate(-25 136 202)" fill="#d4a373" stroke="#9c6644" stroke-width="1.5" />
+          <ellipse cx="264" cy="202" rx="13" ry="9" transform="rotate(25 264 202)" fill="#d4a373" stroke="#9c6644" stroke-width="1.5" />
+
+          <!-- DECORAZIONI STELLE E PUNTINI BIANCHI SULL'ALBERO -->
+          <g fill="#f8fafc" opacity="0.92">
+            <!-- Palco superiore -->
+            <use href="#starShape" transform="translate(152, 245) scale(0.95) rotate(-12)" />
+            <use href="#starShape" transform="translate(252, 248) scale(0.95) rotate(15)" />
+            <circle cx="130" cy="258" r="3.5" />
+            <circle cx="272" cy="232" r="3.5" />
+
+            <!-- Palco medio -->
+            <use href="#starShape" transform="translate(148, 305) scale(1.0) rotate(8)" />
+            <use href="#starShape" transform="translate(122, 338) scale(0.95) rotate(-15)" />
+            <use href="#starShape" transform="translate(245, 315) scale(1.0) rotate(12)" />
+            <use href="#starShape" transform="translate(278, 342) scale(0.95) rotate(-8)" />
+            <circle cx="155" cy="342" r="3.8" />
+            <circle cx="265" cy="296" r="3.8" />
+            <circle cx="102" cy="348" r="3.2" />
+
+            <!-- Palco inferiore -->
+            <use href="#starShape" transform="translate(138, 392) scale(1.05) rotate(-10)" />
+            <use href="#starShape" transform="translate(88, 430) scale(1.05) rotate(14)" />
+            <use href="#starShape" transform="translate(142, 434) scale(1.05) rotate(-6)" />
+            <use href="#starShape" transform="translate(252, 396) scale(1.05) rotate(10)" />
+            <use href="#starShape" transform="translate(302, 432) scale(1.05) rotate(-12)" />
+            <circle cx="115" cy="412" r="4" />
+            <circle cx="68" cy="438" r="3.5" />
+            <circle cx="282" cy="415" r="4" />
+            <circle cx="332" cy="436" r="3.5" />
+            <circle cx="260" cy="438" r="3.8" />
+          </g>
+        </g>
+
+        <!-- STRISCIA VERTICALE CENTRALE BIANCA CON SCRITTA "XMAS" -->
+        <g id="centerPlank" filter="url(#softShadow)">
+          <rect x="176" y="180" width="48" height="268" rx="3" fill="url(#whiteWood)" stroke="#d1d5db" stroke-width="1.5" />
+
+          <!-- Lettere in rilievo rosse "X M A S" -->
+          <g fill="#dc2626" stroke="#991b1b" stroke-width="1.2" font-family="'Inter', sans-serif" font-weight="800" font-size="36" text-anchor="middle">
+            <text x="200" y="255">X</text>
+            <text x="200" y="294">M</text>
+            <text x="200" y="333">A</text>
+            <text x="200" y="372">S</text>
+          </g>
+
+          <!-- Stella rossa sagomata (cornice) alla base della striscia bianca -->
+          <g transform="translate(200, 422)">
+            <path d="M 0,-26 L 7.5,-9 L 25.5,-7.5 L 12,4.5 L 16,22 L 0,12.5 L -16,22 L -12,4.5 L -25.5,-7.5 L -7.5,-9 Z
+                     M 0,-14 L -4.2,-5 L -14,-4.2 L -6.8,2.5 L -9,12.2 L 0,7 L 9,12.2 L 6.8,2.5 L 14,-4.2 L 4.2,-5 Z"
+                  fill="#dc2626" stroke="#991b1b" stroke-width="1.2" fill-rule="evenodd" />
+          </g>
+        </g>
+
+        <!-- BARBA SOFFICE BIANCA DELLO GNOMO -->
+        <g id="gnomeBeard" filter="url(#softShadow)">
+          <!-- Strato base della barba -->
+          <path d="M 155 152
+                   C 138 175, 130 212, 125 236
+                   C 138 228, 145 215, 148 228
+                   C 155 218, 162 238, 170 248
+                   C 178 235, 188 252, 200 262
+                   C 212 250, 222 236, 232 248
+                   C 238 234, 246 220, 254 232
+                   C 258 216, 266 228, 275 235
+                   C 268 205, 258 175, 245 152 Z"
+                fill="#ffffff" />
+          <!-- Ciocche e striature morbide per effetto pelo soffice -->
+          <path d="M 165 162 C 155 188, 148 214, 142 232 M 182 166 C 176 196, 172 224, 174 244 M 200 168 C 200 202, 200 232, 200 256 M 218 166 C 224 196, 226 222, 224 242 M 235 162 C 244 188, 250 212, 256 228"
+                stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round" fill="none" />
+        </g>
+
+        <!-- VISO E NASO IN LEGNO -->
+        <g id="gnomeFace">
+          <!-- Viso in legno chiaro -->
+          <path d="M 168 148 C 168 128, 232 128, 232 148 C 232 162, 168 162, 168 148 Z" fill="#d4a373" />
+          <!-- Occhietti neri vicini -->
+          <circle cx="191" cy="144" r="3.5" fill="#1e293b" />
+          <circle cx="190" cy="143" r="1" fill="#ffffff" />
+          <circle cx="209" cy="144" r="3.5" fill="#1e293b" />
+          <circle cx="208" cy="143" r="1" fill="#ffffff" />
+          <!-- Naso tondo in legno chiaro -->
+          <circle cx="200" cy="156" r="10.5" fill="#e6ccb2" stroke="#b08968" stroke-width="1.2" filter="url(#softShadow)" />
+          <ellipse cx="197" cy="153" rx="3.5" ry="2" fill="#fff8f0" opacity="0.7" />
+        </g>
+
+        <!-- CAPPELLO ROSSO CURVO CON FIOCCO DI NEVE E PUNTINI -->
+        <g id="gnomeHat" filter="url(#softShadow)">
+          <path d="M 156 146
+                   C 155 102, 188 42, 224 34
+                   C 248 29, 266 56, 260 96
+                   C 258 104, 248 104, 246 95
+                   C 242 74, 228 66, 220 82
+                   C 214 94, 242 114, 244 146
+                   C 220 134, 180 134, 156 146 Z"
+                fill="url(#redWood)" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round" />
+
+          <!-- Puntini bianchi sul cappello -->
+          <g fill="#ffffff" opacity="0.92">
+            <circle cx="176" cy="96" r="3.5" />
+            <circle cx="170" cy="122" r="3.8" />
+            <circle cx="228" cy="112" r="3.8" />
+            <circle cx="232" cy="130" r="3.2" />
+            <circle cx="196" cy="64" r="3.5" />
+            <circle cx="222" cy="48" r="3.8" />
+            <circle cx="246" cy="60" r="3.5" />
+            <circle cx="252" cy="82" r="3.2" />
+          </g>
+
+          <!-- Fiocco di neve bianco stilizzato al centro del cappello -->
+          <g transform="translate(200, 106)" stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+            <line x1="0" y1="-16" x2="0" y2="16" />
+            <line x1="-14" y1="-8" x2="14" y2="8" />
+            <line x1="-14" y1="8" x2="14" y2="-8" />
+            <!-- Ramificazioni fiocco -->
+            <polyline points="-4,-11 0,-7 4,-11" fill="none" stroke-width="2" />
+            <polyline points="-4,11 0,7 4,11" fill="none" stroke-width="2" />
+            <polyline points="-11,-2 -6,-3.5 -8,-8.5" fill="none" stroke-width="2" />
+            <polyline points="11,2 6,3.5 8,8.5" fill="none" stroke-width="2" />
+            <polyline points="-11,2 -6,3.5 -8,8.5" fill="none" stroke-width="2" />
+            <polyline points="11,-2 6,-3.5 8,-8.5" fill="none" stroke-width="2" />
+          </g>
+        </g>
+
+        <!-- CAMPANELLINO DORATO ANIMATO SULLA PUNTA DEL CAPPELLO -->
+        <g id="jingleBellGroup" class="cursor-pointer">
+          <!-- Anellino metallico di collegamento -->
+          <path d="M 254 96 L 256 108" stroke="#ca8a04" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="256" cy="108" r="3.5" fill="none" stroke="#eab308" stroke-width="2" />
+          <!-- Sfera del campanellino -->
+          <circle cx="258" cy="124" r="15.5" fill="url(#goldBell)" stroke="#713f12" stroke-width="1.5" filter="url(#softShadow)" />
+          <!-- Fascia centrale campanellino -->
+          <path d="M 243 122 Q 258 128 273 122" fill="none" stroke="#854d0e" stroke-width="1.5" />
+          <!-- Fessura e foro del sonaglio -->
+          <path d="M 253 126 L 257 137" stroke="#422006" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="253" cy="126" r="2.8" fill="#422006" />
+          <!-- Riflesso luce dorata -->
+          <ellipse cx="252" cy="116" rx="4.5" ry="2.2" transform="rotate(-30 252 116)" fill="#fef9c3" opacity="0.85" />
+        </g>
+      </svg>
+
+      <!-- Anteprima Foto Personale Caricata (nascosta di default) -->
+      <div id="customPhotoWrapper" class="hidden relative w-full flex flex-col items-center">
+        <div class="relative rounded-3xl overflow-hidden border-4 border-amber-300/60 shadow-[0_20px_35px_rgba(0,0,0,0.65)] bg-black/40 max-h-[330px]">
+          <img id="customPhotoImg" src="" alt="Il tuo albero di Natale" class="w-full h-auto max-h-[330px] object-contain" />
+        </div>
+        <button id="resetSvgBtn" type="button" class="mt-2 text-xs text-amber-200 underline hover:text-white transition">
+          Torna all'illustrazione Gnomo
+        </button>
+      </div>
+    </div>
+
+    <!-- SCHEDA COUNTDOWN AD ALTO CONTRASTO -->
+    <section class="glass-card w-full rounded-3xl p-5 text-center mt-1">
+      <div id="countdownHeader">
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-amber-300 mb-1">
+          Mancano solo
+        </p>
+        <!-- Numero grande dei giorni -->
+        <div class="flex items-baseline justify-center space-x-2 my-1">
+          <span id="daysBig" class="text-6xl sm:text-7xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]">
+            --
+          </span>
+          <span id="daysWord" class="text-2xl sm:text-3xl font-festive text-amber-300 tracking-wide">
+            giorni a Natale!
+          </span>
+        </div>
+      </div>
+
+      <!-- Messaggio speciale per il giorno di Natale -->
+      <div id="christmasArrivedBanner" class="hidden py-3">
+        <h1 class="text-4xl sm:text-5xl font-festive text-amber-300 drop-shadow-md animate-bounce">
+          🎄 Buon Natale! 🎄
+        </h1>
+        <p class="text-sm text-red-100 mt-1 font-medium">
+          Che la magia delle feste illumini la tua giornata!
+        </p>
+      </div>
+
+      <!-- Contatore dettagliato in tempo reale (Ore, Minuti, Secondi) -->
+      <div id="liveTimerGrid" class="grid grid-cols-3 gap-2.5 mt-4">
+        <div class="time-box rounded-2xl py-2.5 px-2 flex flex-col items-center">
+          <span id="hoursVal" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">00</span>
+          <span class="text-[11px] uppercase tracking-wider text-red-200 font-semibold mt-0.5">Ore</span>
+        </div>
+        <div class="time-box rounded-2xl py-2.5 px-2 flex flex-col items-center">
+          <span id="minutesVal" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">00</span>
+          <span class="text-[11px] uppercase tracking-wider text-red-200 font-semibold mt-0.5">Minuti</span>
+        </div>
+        <div class="time-box rounded-2xl py-2.5 px-2 flex flex-col items-center">
+          <span id="secondsVal" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-amber-300">00</span>
+          <span class="text-[11px] uppercase tracking-wider text-red-200 font-semibold mt-0.5">Secondi</span>
+        </div>
+      </div>
+
+      <!-- Pulsante interattivo Campanellino -->
+      <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+        <button id="ringBellBtn" type="button"
+                class="flex-1 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 active:scale-95 text-red-950 font-extrabold py-3 px-4 rounded-2xl shadow-lg shadow-amber-950/40 transition-all flex items-center justify-center space-x-2 text-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 animate-pulse" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
+          </svg>
+          <span>Suona il campanellino</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer minimal con suggerimento per Android -->
+  <footer class="relative z-10 w-full pb-4 pt-1 px-4 text-center">
+    <p class="text-[11px] text-red-200/75">
+      Tocca lo gnomo o il pulsante per sentire il sonaglio • Aggiungi alla schermata Home su Android
+    </p>
+  </footer>
+
+  <!-- Toast notifica leggero (sostituisce alert) -->
+  <div id="toastMsg" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-neutral-900/90 text-white text-xs font-medium px-4 py-2 rounded-full border border-white/15 shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+    Messaggio
+  </div>
+
+  <script>
+    /**
+     * 1. GESTIONE AUDIO SINTETIZZATO (WEB AUDIO API)
+     * Genera un suono cristallino di campanellino natalizio senza file esterni.
+     */
+    let audioCtx = null;
+
+    function playJingleBellSound() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        // Tre rintocchi rapidi e armonici per simulare il sonaglio metallico
+        const strikes = [0, 0.14, 0.28];
+        const baseFrequencies = [2637.02, 3135.96, 3951.07, 5274.04]; // Mi7, Sol7, Si7, Mi8
+
+        strikes.forEach((offset, strikeIdx) => {
+          baseFrequencies.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+            // Leggera detuning per effetto metallico naturale
+            osc.frequency.setValueAtTime(freq + (strikeIdx * 12), now + offset);
+
+            const peakGain = (0.14 / (i + 1)) * (strikeIdx === 2 ? 1.15 : 0.85);
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(peakGain, now + offset + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.55);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.6);
+          });
+        });
+      } catch (err) {
+        console.warn('Audio non disponibile:', err);
+      }
+    }
+
+    /**
+     * 2. ANIMAZIONE CAMPANELLINO E VIBRAZIONE SU ANDROID
+     */
+    const bellGroup = document.getElementById('jingleBellGroup');
+    const gnomeSvg = document.getElementById('gnomeSvg');
+    const ringBellBtn = document.getElementById('ringBellBtn');
+
+    function triggerBellAction() {
+      // Suona il campanellino
+      playJingleBellSound();
+
+      // Vibrazione aptica leggera su smartphone Android
+      if (navigator.vibrate) {
+        navigator.vibrate([40, 40, 60]);
+      }
+
+      // Riavvia l'animazione CSS sul campanellino dell'SVG
+      if (bellGroup) {
+        bellGroup.classList.remove('bell-ringing');
+        void bellGroup.offsetWidth; // Force reflow
+        bellGroup.classList.add('bell-ringing');
+      }
+    }
+
+    ringBellBtn.addEventListener('click', triggerBellAction);
+    gnomeSvg.addEventListener('click', triggerBellAction);
+
+    /**
+     * 3. LOGICA COUNTDOWN GIORNO PER GIORNO E IN TEMPO REALE
+     */
+    const daysBigEl = document.getElementById('daysBig');
+    const daysWordEl = document.getElementById('daysWord');
+    const hoursValEl = document.getElementById('hoursVal');
+    const minutesValEl = document.getElementById('minutesVal');
+    const secondsValEl = document.getElementById('secondsVal');
+    const currentDateLabelEl = document.getElementById('currentDateLabel');
+    const countdownHeaderEl = document.getElementById('countdownHeader');
+    const christmasArrivedBannerEl = document.getElementById('christmasArrivedBanner');
+    const liveTimerGridEl = document.getElementById('liveTimerGrid');
+
+    function formatItalianDate(date) {
+      return new Intl.DateTimeFormat('it-IT', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(date);
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      currentDateLabelEl.textContent = formatItalianDate(now);
+
+      const currentYear = now.getFullYear();
+      const isChristmasDay = now.getMonth() === 11 && now.getDate() === 25;
+
+      if (isChristmasDay) {
+        // È il 25 Dicembre!
+        countdownHeaderEl.classList.add('hidden');
+        liveTimerGridEl.classList.add('hidden');
+        christmasArrivedBannerEl.classList.remove('hidden');
+        return;
+      } else {
+        countdownHeaderEl.classList.remove('hidden');
+        liveTimerGridEl.classList.remove('hidden');
+        christmasArrivedBannerEl.classList.add('hidden');
+      }
+
+      // Calcola il prossimo 25 Dicembre a mezzanotte (00:00:00)
+      let targetYear = currentYear;
+      if (now.getMonth() === 11 && now.getDate() > 25) {
+        targetYear = currentYear + 1;
+      }
+      const christmasDate = new Date(targetYear, 11, 25, 0, 0, 0, 0);
+
+      // Calcolo esatto dei giorni solari mancanti (oggi -> 25 dicembre)
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfChristmas = new Date(targetYear, 11, 25);
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const calendarDaysLeft = Math.round((startOfChristmas - startOfToday) / msPerDay);
+
+      // Calcolo tempo residuo esatto per ore, minuti e secondi
+      const diffMs = christmasDate - now;
+      const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((diffMs / 1000 / 60) % 60);
+      const seconds = Math.floor((diffMs / 1000) % 60);
+
+      // Aggiornamento interfaccia
+      daysBigEl.textContent = `-${calendarDaysLeft}`;
+      daysWordEl.textContent = calendarDaysLeft === 1 ? 'giorno a Natale!' : 'giorni a Natale!';
+
+      hoursValEl.textContent = String(hours).padStart(2, '0');
+      minutesValEl.textContent = String(minutes).padStart(2, '0');
+      secondsValEl.textContent = String(seconds).padStart(2, '0');
+    }
+
+    // Avvio immediato e aggiornamento ogni secondo
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    /**
+     * 4. CARICAMENTO E SALVATAGGIO LOCALE DELLA FOTO DALLA GALLERIA
+     */
+    const photoUploadInput = document.getElementById('photoUpload');
+    const customPhotoWrapper = document.getElementById('customPhotoWrapper');
+    const customPhotoImg = document.getElementById('customPhotoImg');
+    const resetSvgBtn = document.getElementById('resetSvgBtn');
+    const uploadBtnText = document.getElementById('uploadBtnText');
+    const toastMsg = document.getElementById('toastMsg');
+
+    function showToast(text) {
+      toastMsg.textContent = text;
+      toastMsg.classList.remove('opacity-0');
+      setTimeout(() => {
+        toastMsg.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    // Ripristina eventuale foto salvata in precedenza sul telefono
+    try {
+      const savedPhoto = localStorage.getItem('xmas_gnome_custom_photo');
+      if (savedPhoto) {
+        customPhotoImg.src = savedPhoto;
+        gnomeSvg.classList.add('hidden');
+        customPhotoWrapper.classList.remove('hidden');
+        uploadBtnText.textContent = 'Cambia foto';
+      }
+    } catch (e) {
+      console.warn('LocalStorage non accessibile:', e);
+    }
+
+    photoUploadInput.addEventListener('change', function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        // Ridimensiona l'immagine su canvas per salvarla fluidamente anche su Android
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 700;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          customPhotoImg.src = compressedDataUrl;
+          gnomeSvg.classList.add('hidden');
+          customPhotoWrapper.classList.remove('hidden');
+          uploadBtnText.textContent = 'Cambia foto';
+
+          try {
+            localStorage.setItem('xmas_gnome_custom_photo', compressedDataUrl);
+            showToast('Foto del tuo albero salvata!');
+          } catch (storageErr) {
+            showToast('Foto caricata!');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    resetSvgBtn.addEventListener('click', function () {
+      customPhotoWrapper.classList.add('hidden');
+      gnomeSvg.classList.remove('hidden');
+      uploadBtnText.textContent = 'Usa la tua foto';
+      try {
+        localStorage.removeItem('xmas_gnome_custom_photo');
+      } catch (e) {}
+      showToast('Ripristinata illustrazione Gnomo');
+    });
+
+    /**
+     * 5. ANIMAZIONE NEVICATA LEGGERA SU CANVAS RESPONSIVE
+     */
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnowCanvas() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+
+    function initSnowflakes() {
+      const count = Math.min(65, Math.floor(window.innerWidth / 6));
+      snowflakes = [];
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          radius: Math.random() * 2.8 + 1.2,
+          speedY: Math.random() * 1.1 + 0.4,
+          speedX: Math.random() * 0.6 - 0.3,
+          opacity: Math.random() * 0.65 + 0.25
+        });
+      }
+    }
+
+    function animateSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+      snowflakes.forEach((flake) => {
+        snowCtx.beginPath();
+        snowCtx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+        snowCtx.fill();
+
+        flake.y += flake.speedY;
+        flake.x += flake.speedX + Math.sin(flake.y * 0.015) * 0.25;
+
+        if (flake.y > snowCanvas.height + 5) {
+          flake.y = -5;
+          flake.x = Math.random() * snowCanvas.width;
+        }
+        if (flake.x > snowCanvas.width + 5) flake.x = -5;
+        if (flake.x < -5) flake.x = snowCanvas.width + 5;
+      });
+
+      requestAnimationFrame(animateSnow);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeSnowCanvas();
+      initSnowflakes();
+    });
+
+    window.addEventListener('load', () => {
+      resizeSnowCanvas();
+      initSnowflakes();
+      animateSnow();
+    });
+  </script>
+</body>
+</html>
